@@ -295,8 +295,10 @@ class DarkPdfTest(RenderCase):
         import design_source
         self.ds = design_source
 
-    def fixture(self, name, design):
+    def fixture(self, name, design, prepare=None):
         shutil.copytree(DECKS, self.tmp / "decks")
+        if prepare:
+            prepare(self.tmp / "decks" / name)
         config = self.tmp / "decks" / name / "config.yaml"
         cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
         cfg["paths"]["design_tokens"] = str(DESIGNS / design)
@@ -362,6 +364,50 @@ class DarkPdfTest(RenderCase):
         self.assertEqual(painted["footer"], self.rgb(values["--dark-tertiary"]))
         self.assertIn("data:image/svg+xml", painted["darkLogo"])
         self.assertNotEqual(painted["darkLogo"], painted["lightLogo"])
+
+    def test_a_brand_slide_paints_the_brand_text_and_its_key_element_keeps_the_dark_text(self):
+        require_browser(self)
+        design = self.tmp / "brand-design"
+        shutil.copytree(DESIGNS / "full-dark", design)
+        css = design / "css" / "dark.css"
+        brand = {"--dark-brand-ink": "#ffffff", "--dark-brand-muted": "rgba(255, 255, 255, 0.68)",
+                 "--dark-brand-accent-text": "#c7f0ec"}
+        css.write_text(css.read_text().replace(
+            "--dark-brand-base: #0f3d38;",
+            "--dark-brand-base: #0f3d38; " + " ".join(f"{r}: {v};" for r, v in brand.items())))
+
+        def prepare(deck):
+            slide = deck / "slides" / "02-dark.html"
+            slide.write_text(slide.read_text()
+                             .replace('class="slide s-2 dark"', 'class="slide s-2 dark brand"')
+                             .replace("<p>The key element.</p>",
+                                      '<p>The key element, <span class="dark-accent">kept</span>.</p>'))
+        _, built = self.fixture("dark-slides", design, prepare)
+        values = self.ds.role_values(css.read_text())
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(built.as_uri())
+            painted = page.evaluate("""() => {
+                const cs = (sel) => getComputedStyle(document.querySelector(sel));
+                return {fg: cs('.slide.brand').color, h2: cs('.slide.brand h2').color,
+                        muted: cs('.slide.brand').getPropertyValue('--muted').trim(),
+                        accent: cs('.slide.brand h2 .dark-accent').color,
+                        key: cs('.slide.brand .dark-key').color,
+                        keyMuted: cs('.slide.brand .dark-key').getPropertyValue('--muted').trim(),
+                        keyAccent: cs('.slide.brand .dark-key .dark-accent').color,
+                        footer: cs('.slide.brand .slide-footer').color};
+            }""")
+            browser.close()
+        self.assertEqual(painted["fg"], self.rgb(brand["--dark-brand-ink"]))
+        self.assertEqual(painted["h2"], self.rgb(brand["--dark-brand-ink"]))
+        self.assertEqual(painted["muted"], brand["--dark-brand-muted"])
+        self.assertEqual(painted["accent"], self.rgb(brand["--dark-brand-accent-text"]))
+        self.assertEqual(painted["key"], self.rgb(values["--dark-ink"]))
+        self.assertEqual(painted["keyMuted"], values["--dark-muted"])
+        self.assertEqual(painted["keyAccent"], self.rgb(values["--dark-accent-text"]))
+        self.assertEqual(painted["footer"], self.rgb(values["--dark-tertiary"]))
 
     def test_a_dark_document_prints_dark_pages(self):
         require_browser(self)

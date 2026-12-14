@@ -275,13 +275,35 @@ def text_roles(pair):
     return list(pair["fg"]) if isinstance(pair["fg"], list) else [pair["fg"]]
 
 
+_VAR = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
+
+
+def _followed(values, role):
+    """The value of `role` with its var() aliases followed, or "" when the chain loops or leaves `values`."""
+    value, seen = values.get(role, ""), set()
+    while (m := _VAR.fullmatch(value)) and m.group(1) not in seen:
+        seen.add(m.group(1))
+        value = values.get(m.group(1), "")
+    return "" if _VAR.fullmatch(value) else value
+
+
 def pair_ratios(values, pair):
-    """[(text role, contrast on the pair's fill)] in list order, or None when a value is not a hex colour."""
-    bg = values.get(pair["bg"], "")
-    fgs = [(role, values.get(role, "")) for role in text_roles(pair)]
-    if not _HEX.fullmatch(bg) or not all(_HEX.fullmatch(value) for _, value in fgs):
+    """[(text role, contrast on the pair's fill)] in list order, or None when a value is not a colour. The fill
+    must be a hex colour; a text role may also be rgb() or rgba(), checked laid over the fill. Aliases
+    (`var(--x)`) are followed."""
+    bg = _followed(values, pair["bg"])
+    ground = _rgba(bg) if _HEX.fullmatch(bg) else None
+    if ground is None:
         return None
-    return [(role, contrast(value, bg)) for role, value in fgs]
+    tried = []
+    for role in text_roles(pair):
+        fg = _rgba(_followed(values, role))
+        if fg is None:
+            return None
+        *rgb, alpha = fg
+        laid = "#" + "".join(f"{round(alpha * c + (1 - alpha) * g):02x}" for c, g in zip(rgb, ground[:3]))
+        tried.append((role, contrast(laid, bg)))
+    return tried
 
 
 def failing_pairs(css, pairs):
