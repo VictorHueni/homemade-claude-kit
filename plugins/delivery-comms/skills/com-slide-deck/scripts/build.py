@@ -338,7 +338,14 @@ def make_dark_css(design, document: bool = False) -> str:
            ".dark .dark-key { background: var(--dark-key-fill); box-shadow: var(--dark-key-edge); "
            "color: var(--dark-ink); }\n"
            ".dark .dark-accent { color: var(--dark-accent-text); }\n"
-           ".slide.dark.brand { --slide-bg: var(--dark-brand-bg); }\n")
+           # a brand slide's text takes the brand text roles, checked on the brand ground only, so the key
+           # element on it keeps the dark text roles checked on the key fill
+           ".slide.dark.brand { --slide-bg: var(--dark-brand-bg); --ink: var(--dark-brand-ink); "
+           "--slide-fg: var(--dark-brand-ink); --muted: var(--dark-brand-muted); }\n"
+           ".slide.dark.brand .dark-accent { color: var(--dark-brand-accent-text); }\n"
+           ".slide.dark.brand .dark-key { --ink: var(--dark-ink); --slide-fg: var(--dark-slide-fg); "
+           "--muted: var(--dark-muted); }\n"
+           ".slide.dark.brand .dark-key .dark-accent { color: var(--dark-accent-text); }\n")
     if document:
         # Chromium paints a PDF page's margins, where the running header and footer sit, from @page only
         css += (".doc.dark { color: var(--ink); }\n"

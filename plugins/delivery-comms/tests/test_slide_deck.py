@@ -530,7 +530,18 @@ class DarkDeckTest(FixtureDeckCase):
         result = self.assertBuilds()
         self.assertNotIn("needs `dark`", result.stdout)
         _, kit = self.layers(self.html())
-        self.assertRegex(kit, r"\.slide\.dark\.brand\s*\{\s*--slide-bg:\s*var\(--dark-brand-bg\);\s*\}")
+        brand = re.search(r"\.slide\.dark\.brand\s*\{([^}]*)\}", kit).group(1)
+        self.assertIn("--slide-bg: var(--dark-brand-bg);", brand)
+        # its text takes the brand text roles, which default to the dark text roles
+        for role, twin in (("--ink", "--dark-brand-ink"), ("--slide-fg", "--dark-brand-ink"),
+                           ("--muted", "--dark-brand-muted")):
+            self.assertIn(f"{role}: var({twin});", brand)
+        self.assertRegex(kit, r"\.slide\.dark\.brand \.dark-accent\s*\{[^}]*var\(--dark-brand-accent-text\)")
+        # the key element keeps the dark text roles: the brand text is checked on the brand ground only
+        key = re.search(r"\.slide\.dark\.brand \.dark-key\s*\{([^}]*)\}", kit).group(1)
+        for role, twin in (("--ink", "--dark-ink"), ("--slide-fg", "--dark-slide-fg"), ("--muted", "--dark-muted")):
+            self.assertIn(f"{role}: var({twin});", key)
+        self.assertRegex(kit, r"\.slide\.dark\.brand \.dark-key \.dark-accent\s*\{[^}]*var\(--dark-accent-text\)")
         self.assertEqual(self.roots(self.html()), ["slide s-1", "slide s-2 dark brand", "slide s-3"])
 
     def test_brand_without_dark_warns(self):

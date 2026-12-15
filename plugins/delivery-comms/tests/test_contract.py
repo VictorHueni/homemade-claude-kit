@@ -25,7 +25,10 @@ MIRRORED = {
     "print": ("--print-bg",),
 }
 DARK_EXTRA = ("--dark-key-fill", "--dark-key-base", "--dark-key-edge", "--dark-accent-text", "--dark-brand-bg",
-              "--dark-brand-base")
+              "--dark-brand-base", "--dark-brand-ink", "--dark-brand-muted", "--dark-brand-accent-text")
+# a brand slide's text roles: each defaults to the dark role it stands in for
+BRAND_TEXT = {"--dark-brand-ink": "--dark-ink", "--dark-brand-muted": "--dark-muted",
+              "--dark-brand-accent-text": "--dark-accent-text"}
 DARK_REQUIRED = {"--dark-canvas-bg", "--dark-surface", "--dark-border", "--dark-ink", "--dark-muted", "--dark-accent",
                  "--dark-accent-ink", "--dark-slide-bg", "--dark-slide-fg"}
 
@@ -44,7 +47,7 @@ def css_classes(css):
 class ModulesTest(unittest.TestCase):
     def test_declares_contract_version_and_ten_modules(self):
         data = modules()
-        self.assertEqual(data["contractVersion"], "2.2.0")
+        self.assertEqual(data["contractVersion"], "2.3.0")
         self.assertEqual(tuple(data["modules"]), MODULES)
         required = {name for name, m in data["modules"].items() if m["required"]}
         self.assertEqual(required, {"core", "dataviz"})
@@ -90,8 +93,8 @@ class ModulesTest(unittest.TestCase):
         expected += [(("--dark-ink",), "--dark-key-base"), (("--dark-accent-text",), "--dark-canvas-bg"),
                      (("--dark-accent-text",), "--dark-surface"),
                      # a brand slide: its text, footer and highlighted words on the brand ground
-                     (("--dark-ink",), "--dark-brand-base"), (("--dark-muted",), "--dark-brand-base"),
-                     (("--dark-tertiary",), "--dark-brand-base"), (("--dark-accent-text",), "--dark-brand-base")]
+                     (("--dark-brand-ink",), "--dark-brand-base"), (("--dark-brand-muted",), "--dark-brand-base"),
+                     (("--dark-tertiary",), "--dark-brand-base"), (("--dark-brand-accent-text",), "--dark-brand-base")]
         dark_pairs = data["modules"]["dark"]["pairs"]
         self.assertEqual([key(p) for p in dark_pairs], expected)
         roles = set(data["modules"]["dark"]["roles"])
@@ -258,8 +261,8 @@ class ManifestCheckTest(unittest.TestCase):
             if isinstance(node.get("additionalProperties"), dict):
                 walk(node["additionalProperties"])
         walk(self.schema)
-        self.assertIn("2.2.0", self.schema["$id"])
-        self.assertIn("contract 2.2.0", self.schema["title"])
+        self.assertIn("2.3.0", self.schema["$id"])
+        self.assertIn("contract 2.3.0", self.schema["title"])
 
     def test_schema_id_has_no_fragment(self):
         # JSON Schema 2020-12 forbids a non-empty fragment in $id, and ajv refuses the schema with one
@@ -275,18 +278,20 @@ class BaseThemeTest(unittest.TestCase):
             css = (base / f"{name}.css").read_text(encoding="utf-8")
             for role in m["roles"]:
                 self.assertRegex(css, re.escape(role) + r"\s*:", f"{name}.css lacks {role}")
-        # dark: literals on :root only (an alias to a light role would make the remap a cycle), pairs at AA
+        # dark: on :root only, literals except the brand text roles, each an alias to the dark role it stands in
+        # for (an alias to a light role would make the remap a cycle), pairs at AA
         import design_source
         css = re.sub(r"/\*.*?\*/", "", (base / "dark.css").read_text(encoding="utf-8"), flags=re.S)
         self.assertEqual([s.strip() for s in re.findall(r"([^{}]+)\{", css)], [":root"])
-        self.assertNotIn("var(", css)
         dark = modules()["modules"]["dark"]
         self.assertEqual(set(design_source.role_values(css)), set(dark["roles"]))
         values = design_source.role_values(css)
+        aliases = {role: value for role, value in values.items() if "var(" in value}
+        self.assertEqual(aliases, {role: f"var({twin})" for role, twin in BRAND_TEXT.items()})
         for pair in dark["pairs"]:
             with self.subTest(pair=pair["use"]):
                 tried = design_source.pair_ratios(values, pair)
-                self.assertIsNotNone(tried, "every role of a dark pair is a hex colour in the base")
+                self.assertIsNotNone(tried, "every role of a dark pair resolves to a hex colour in the base")
                 self.assertTrue(any(ratio >= 4.5 for _, ratio in tried), tried)
 
     def test_core_has_heading_font_and_no_legacy_alias(self):

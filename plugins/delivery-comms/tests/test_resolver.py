@@ -352,22 +352,22 @@ class ManifestTest(ResolverCase):
         self.assertEqual(design_source.failing_pairs(css, contract["modules"]["dark"]["pairs"]), [])
 
     def test_a_newer_minor_contract_is_refused_naming_the_kit_to_install(self):
-        # checked before the schema: a 2.3 manifest may name a module this kit does not know
+        # checked before the schema: a 2.4 manifest may name a module this kit does not know
         def mutate(folder):
             path = folder / "kit-manifest.json"
             data = json.loads(path.read_text())
-            data["contractVersion"] = "2.3.0"
+            data["contractVersion"] = "2.4.0"
             data["provides"]["sparkles"] = "./css/core.css"
             path.write_text(json.dumps(data))
         resolve = self.resolve_copy("full", mutate)
         with self.assertRaises(design_source.DesignError) as cm:
             resolve()
         self.assertEqual(cm.exception.code, 2)
-        self.assertIn("this design targets contract 2.3.0; update delivery-comms to 2.3.0 or later", str(cm.exception))
+        self.assertIn("this design targets contract 2.4.0; update delivery-comms to 2.4.0 or later", str(cm.exception))
         proc = subprocess.run([sys.executable, "-I", str(SHARED / "design_source.py"), "provenance", "--design-system",
                                str(self.tmp / "ds")], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("update delivery-comms to 2.3.0 or later", proc.stderr)
+        self.assertIn("update delivery-comms to 2.4.0 or later", proc.stderr)
 
     def test_a_2_0_manifest_still_resolves(self):
         for fixture in ("full", "subset"):
@@ -421,6 +421,45 @@ class ManifestTest(ResolverCase):
         with self.assertRaises(design_source.DesignError) as cm:
             self.resolve_copy("full-dark", mutate)()
         self.assertIn("--dark-muted on --dark-surface", str(cm.exception))
+
+    def test_brand_text_defaults_to_the_dark_text_and_is_checked_on_the_brand_ground(self):
+        design = design_source.resolve(self.project, explicit=FIXTURES / "full-dark")
+        values = design_source.role_values(design.css["dark"])
+        self.assertEqual(values["--dark-brand-ink"], "var(--dark-ink)")
+        self.assertEqual(values["--dark-brand-muted"], "var(--dark-muted)")
+        self.assertEqual(values["--dark-brand-accent-text"], "var(--dark-accent-text)")
+
+        def mutate(folder):
+            css = folder / "css" / "dark.css"
+            css.write_text(css.read_text().replace("--dark-brand-base: #0f3d38;",
+                                                   "--dark-brand-base: #0f3d38; --dark-brand-muted: #2c4441;"))
+        with self.assertRaises(design_source.DesignError) as cm:
+            self.resolve_copy("full-dark", mutate)()
+        self.assertIn("--dark-brand-muted on --dark-brand-base", str(cm.exception))
+
+    def test_a_translucent_brand_text_is_checked_laid_over_the_brand_ground(self):
+        def mutate(folder, alpha):
+            css = folder / "css" / "dark.css"
+            css.write_text(css.read_text().replace(
+                "--dark-brand-base: #0f3d38;",
+                f"--dark-brand-base: #0f3d38; --dark-brand-muted: rgba(255, 255, 255, {alpha});"))
+        with self.assertRaises(design_source.DesignError) as cm:
+            self.resolve_copy("full-dark", lambda folder: mutate(folder, ".3"))()
+        self.assertIn("--dark-brand-muted on --dark-brand-base", str(cm.exception))
+        shutil.rmtree(self.tmp / "ds", ignore_errors=True)
+        design = self.resolve_copy("full-dark", lambda folder: mutate(folder, ".68"))()
+        self.assertEqual(design_source.role_values(design.css["dark"])["--dark-brand-muted"],
+                         "rgba(255, 255, 255, .68)")
+
+    def test_pair_ratios_follow_an_alias_and_lay_translucent_text_over_its_ground(self):
+        values = {"--ground": "#0f2a5e", "--white": "#ffffff", "--alias": "var(--white)",
+                  "--veil": "rgba(255, 255, 255, 0.68)", "--loop": "var(--loop)", "--gradient": "linear-gradient(#fff, #000)"}
+        ratio = lambda fg, bg="--ground": design_source.pair_ratios(values, {"fg": fg, "bg": bg})
+        self.assertAlmostEqual(ratio("--alias")[0][1], 13.88, places=2)
+        self.assertAlmostEqual(ratio("--veil")[0][1], 7.18, places=2)
+        self.assertIsNone(ratio("--loop"))
+        self.assertIsNone(ratio("--gradient"))
+        self.assertIsNone(ratio("--white", "--veil"), "a translucent ground has no single colour")
 
 
 KIT_ON = re.compile(r"(--kit-on-[\w-]+)\s*:\s*var\((--[\w-]+)\)")
