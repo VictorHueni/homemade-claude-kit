@@ -2,6 +2,18 @@
 
 All notable changes to the `delivery-comms` plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The release date is set when the release merges to `main`.
 
+## 2.3.0 - 2026-12-15
+
+A brand slide can now carry its own text colours, such as white text and an on-navy accent on a deep navy cover, instead of the text of a plain dark slide. Nothing changes for a design that does not ask for it: 2.0, 2.1 and 2.2 manifests and decks render as they did with 2.2.0.
+
+### What you get
+
+- **Text roles for a brand slide.** Three optional roles in the `dark` module: `--dark-brand-ink` (text), `--dark-brand-muted` (secondary text) and `--dark-brand-accent-text` (highlighted words). On a `dark brand` slide the text, the secondary text and the `dark-accent` words take them, checked at WCAG AA on `--dark-brand-base`; the footer keeps `--dark-tertiary`. A design that leaves a role out keeps its own dark text role there, so its brand slides look as before. ([#193](https://github.com/VictorHueni/homemade-claude-kit/pull/193))
+- **The key element keeps the dark text.** A `dark-key` on a brand slide keeps the dark text roles, the ones checked on its fill, so a brand colour that is too light for the key element never lands on it. ([#193](https://github.com/VictorHueni/homemade-claude-kit/pull/193))
+- **Translucent and aliased text is checked too.** The resolver now measures a text role written as `rgb()` or `rgba()`, laid over its background, and follows a `var()` alias to its value; both were skipped before. A design whose translucent or aliased text fails AA, accepted until now, is refused at resolve time naming the pair. ([#193](https://github.com/VictorHueni/homemade-claude-kit/pull/193))
+- **A design that declares a brand text role needs kit 2.3.0.** Such a design declares contract 2.3.0, which a 2.2 kit refuses with a message naming the delivery-comms version to install. ([#193](https://github.com/VictorHueni/homemade-claude-kit/pull/193))
+- **Agents learn the brand text roles.** `com-slide-deck` and `ux-design-system` now teach the three roles and their defaults. ([#193](https://github.com/VictorHueni/homemade-claude-kit/pull/193))
+
 ## 2.2.0 - 2026-11-09
 
 A cover, a closing slide or a section divider can now sit on your design's own brand ground, such as a deep navy, instead of the plain dark slide background. Nothing changes for a design or deck that does not ask for it: 2.0 and 2.1 manifests and decks render as they did with 2.1.0.
