@@ -44,12 +44,17 @@ itself; only the operator, in a new session, can do that.
 ### Create-mode procedure
 
 1. **Derive the workstream slug.** If this session is continuing a workstream that already
-   has a `var/handoffs/<workstream-slug>/` folder, reuse that slug and write the next `NN`
-   in the chain (increment from the highest existing `NN`). Otherwise mint a new short
-   kebab-case slug from the goal and start the chain at `01`.
+   has a `var/handoffs/<workstream-slug>/` folder, and its next step still serves that
+   chain's Goal, reuse that slug and write the next `NN` in the chain (increment from the
+   highest existing `NN`). Otherwise mint a new short kebab-case slug from the goal and start
+   the chain at `01`.
 2. **Write the document** following `references/handoff-template.md` — all nine sections,
    in order, router-not-archive, evidence over prose. Use `references/example-handoff.md`
    as the concrete reference for what "done" looks like.
+   - **Promote the dead ends.** Before writing "Dead ends", walk the previous handoff's list:
+     copy each dead end that still bears on the next step, and promote every other one to its
+     durable home (the template lists them) before dropping it. Done when no dead end of the
+     chain lives only in an older handoff.
 3. **Record header provenance**: current date, `git branch --show-current`, full
    `git rev-parse HEAD`, and an approximate context-used percentage.
 4. **Run the validator**: `python3 scripts/validate-handoff.py <path>`. Fix every reported

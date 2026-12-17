@@ -32,7 +32,9 @@ current repo state before trusting anything below it.
 
 The immutable objective — what the work is *for*, not what's been done so far. Should not
 need editing across a chain of handoffs on the same workstream; if the goal itself changed
-mid-work, say so explicitly and note the prior goal.
+mid-work, say so explicitly and note the prior goal. When the work has moved to another
+workstream (the next step no longer serves this goal), start a new chain under that
+workstream's slug instead of extending this one.
 
 ## `## Approach & key decisions`
 
@@ -67,12 +69,27 @@ literal text `none` if genuinely nothing was tried and abandoned. This section e
 specifically to stop a fresh session from burning a turn rediscovering a dead end the prior
 session already paid for.
 
+Every dead end in this section is written out in full. A dead end inherited from an earlier
+handoff of the chain is either still relevant to the next step, and copied here, or
+**promoted** to its durable home and dropped from the chain:
+
+- a ruling on how code is written → the project's `CODING_STANDARDS.md`, read in review;
+- a trap in one file or command → a comment at that call site;
+- a trap in the project's tooling or environment → the project's agent docs (`docs/agents/`);
+- a ruling of the owner on how to work → a memory.
+
+A pointer to earlier handoffs ("handoffs 03 to 15's lists still hold") is never written:
+the next session does not follow it, so the dead ends behind it are lost. The validator
+rejects it.
+
 ## `## Constraints & gotchas`
 
 Split explicitly into two groups:
 
 - **Verified facts** — things directly confirmed this session (a command was run, a file was
-  read, a value was checked) and can be trusted without re-verification.
+  read, a value was checked) and can be trusted without re-verification. Leave out the rules
+  the next session loads anyway (`AGENTS.md`, `CLAUDE.md`, the user's rules): restating them
+  here costs lines and goes stale.
 - **Hypotheses / open questions** — things assumed, inferred, or not yet confirmed. Mark
   these clearly; `resume` mode treats every item here as unverified until re-checked
   (trust-but-verify), so an item wrongly filed as "verified" defeats that check.
