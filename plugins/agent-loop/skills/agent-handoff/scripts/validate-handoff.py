@@ -96,6 +96,24 @@ def check_sections(lines, findings):
     return sections
 
 
+CHAIN_POINTER = re.compile(
+    r"(?i)\bhandoffs?\s+\d{1,3}\b|\b(previous|earlier|prior) handoffs?\b|\bstill holds?\b"
+)
+
+
+def check_chain_pointers(lines, sections, findings):
+    """Dead ends live in this handoff or in a durable home, never behind a chain pointer."""
+    if "Dead ends — do not retry" not in sections:
+        return
+    start, end = sections["Dead ends — do not retry"]
+    for i in range(start + 1, end):
+        if CHAIN_POINTER.search(lines[i]):
+            findings.append(
+                f"line {i + 1}: dead end points at earlier handoffs; copy it or promote it "
+                f"to its durable home: {lines[i].strip()}"
+            )
+
+
 def check_line_budget(lines, max_lines, findings):
     if len(lines) > max_lines:
         findings.append(f"document is {len(lines)} lines, exceeds --max-lines {max_lines}")
@@ -145,6 +163,7 @@ def main():
     check_line_budget(lines, args.max_lines, findings)
     check_placeholders(lines, findings)
     check_next_step(lines, sections, findings)
+    check_chain_pointers(lines, sections, findings)
     check_secrets(lines, findings)
 
     if findings:
