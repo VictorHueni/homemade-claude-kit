@@ -80,8 +80,20 @@ The taxonomy file is the ground truth for category names; a project lists only t
 | `redundant_duplicate` | Its body is structurally identical to another test's in the same file. |
 | `tombstone_candidate` | Every assertion is an absence. |
 | `mutation_survivor` | A mutant of production code survived the suite. |
+| `internal_mock` | A test double replaces a name that resolves into the production tree. |
+| `interaction_only_assertion` | Every assertion of the test is a check on a call made to a test double. |
+| `mock_echo` | An asserted value is the literal or variable the same test gave a test double as its return value. |
+| `tier_mock` | A test double appears in a tier the taxonomy declares free of doubles. |
 
 Any other category is judged on the taxonomy's description; one the taxonomy marks as pass-through is reported as the scan states it.
+
+**Scanner notes for the mock categories.** Each stack's scanner resolves the replaced name and compares it with the production roots the taxonomy lists:
+
+- Python: the string target of `patch`, `patch.object`, `mocker.patch` and `monkeypatch.setattr`; a `MagicMock` or `AsyncMock` built with `spec=` a production class.
+- TypeScript: the first argument of `vi.mock` or `vi.doMock` when it is relative or uses a project alias; `shallowMount`; `vi.spyOn` on an imported production module.
+- Java: the type of a field annotated `@InjectMock`, `@Mock` or `@MockBean`, and the class literal passed to `Mockito.mock`, when it sits under a production root package.
+
+A name listed in the taxonomy's boundaries is not a finding: the scanner drops it, as it does an allowlisted name. For the fingerprint, the detail is the replaced name, so a test that mocks two internal names carries two findings.
 
 ## The taxonomy file
 
@@ -89,7 +101,7 @@ Markdown, committed, handed to the agent on every run. It holds:
 
 - per stack: the scanner and the folders it reads; per category: its severity, what the scan established and what it cannot tell;
 - what the scan leaves out on purpose, the idioms it drops, and which stacks or categories are pass-through;
-- a section **"What the auditor needs to know about this project"**: the test tiers and their folders, the gates that already enforce a rule (a type checker over the tests, layout or architecture tests), the names the scanners allowlist, where plans, decisions and the release record live, where the owner's recorded rulings on the suite are (the tests an earlier review kept or deleted, and why), how long a tombstone lives, the table of test subjects if there is one, the capabilities the scan does not have yet, and the project's own checklist items, tied to its golden fixtures.
+- a section **"What the auditor needs to know about this project"**: the test tiers and their folders, the gates that already enforce a rule (a type checker over the tests, layout or architecture tests), the names the scanners allowlist, the boundaries (the names a test may replace without a finding: third-party clients, the clock, randomness, paid or rate-limited services), the folder of shared fakes and the boundary each one stands for, the tiers free of doubles, where plans, decisions and the release record live, where the owner's recorded rulings on the suite are (the tests an earlier review kept or deleted, and why), how long a tombstone lives, the table of test subjects if there is one, the capabilities the scan does not have yet, and the project's own checklist items, tied to its golden fixtures.
 
 The more of the project's false-positive shapes it names, the fewer findings the agent has to argue from scratch.
 
@@ -107,7 +119,7 @@ The baseline is the set of fingerprints already reviewed. The diff engine compar
 
 - `diff.new` and `diff.carried` are the findings on each side of the baseline; `diff.resolved` is a count of reviewed fingerprints that no longer appear, never a list.
 - When the baseline is absent or of another schema version, the engine reseeds it: every current finding becomes reviewed, `new` is empty and `baseline_reseeded` is `true`.
-- `top_new` holds at most eight new findings, most severe first, info tier excluded; `mutation_survivor` and `tombstone_candidate` take at most two places each.
+- `top_new` holds at most eight new findings, most severe first, info tier excluded; `mutation_survivor`, `tombstone_candidate` and the mock categories taken together (`internal_mock`, `interaction_only_assertion`, `mock_echo`, `tier_mock`) take at most two places each.
 
 ## Checking a new setup
 
