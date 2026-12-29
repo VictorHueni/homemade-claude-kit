@@ -8,9 +8,9 @@ user-invocable: true
 metadata:
   category: "utility"
   complexity: "low"
-  version: "1.1.0"
+  version: "1.1.1"
   status: active
-  last_reviewed: 2026-06-07
+  last_reviewed: 2026-12-29
   impact: "low"
 ---
 
@@ -41,8 +41,8 @@ Infer the scope from the change — do not use a hardcoded list. **Prefer the pr
 
 ## Summary Rules
 
-- Use imperative present tense: "Add" not "Added"
-- Capitalize first letter
+- Use imperative present tense: "add" not "added"
+- Start in lower case, unless the project's own rules (`CONTRIBUTING.md`, commitlint) say otherwise
 - No period at the end
 - No ticket IDs in the title (link issues in the PR body instead)
 
@@ -86,29 +86,29 @@ Infer the scope from the change — do not use a hardcoded list. **Prefer the pr
 ## Examples
 
 ```
-feat(auth): Add magic-link login flow
-fix(api): Resolve tenant isolation leak in schedule query
-docs(adr-0012): Record staging environment strategy decision
-chore(deps): Bump @supabase/ssr to 0.6
-refactor(infra): Extract deploy script into reusable function
-test(rls): Add smoke test for cross-tenant data isolation
-perf(schedule): Cache tenant claim lookup per statement
+feat(auth): add magic-link login flow
+fix(api): resolve tenant isolation leak in schedule query
+docs(adr-0012): record staging environment strategy decision
+chore(deps): bump @supabase/ssr to 0.6
+refactor(infra): extract deploy script into reusable function
+test(rls): add smoke test for cross-tenant data isolation
+perf(schedule): cache tenant claim lookup per statement
 ```
 
 Breaking change (exclamation before colon):
 ```
-feat(api)!: Remove deprecated v1 schedule endpoints
+feat(api)!: remove deprecated v1 schedule endpoints
 ```
 
 ## Validation
 
 The PR title must match this pattern:
 ```
-^(feat|fix|docs|chore|refactor|test|perf)(\([a-zA-Z0-9._-]+\))?!?: [A-Z].+[^.]$
+^(feat|fix|docs|chore|refactor|test|perf)(\([a-zA-Z0-9._-]+\))?!?: [^A-Z].+[^.]$
 ```
 
 Key validation rules:
 - Type must be one of the 7 allowed types (or the project's commitlint type-enum if it differs)
 - Scope is optional; if present, use parentheses and keep it short
 - Breaking change exclamation mark goes before the colon
-- Summary starts with a capital letter and has no trailing period
+- Summary starts in lower case and has no trailing period; a project that states another case wins
