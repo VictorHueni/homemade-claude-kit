@@ -7,7 +7,7 @@ paths:
 
 # Authoring skills
 
-A skill meant for every project belongs in the kit, not a project's `.claude/skills/` or `~/.claude/skills/`: author it under `plugins/<set>/skills/` in the kit, a sibling of the current repo (`"$(dirname "$(git rev-parse --show-toplevel)")/homemade-claude-kit"`), and run `install.sh`. In the kit repo, load its `util-skill-authoring` skill before creating, renaming or restructuring a skill, or changing a doc-producing skill's output path, IDs or prerequisites.
+A skill meant for every project belongs in the kit, not a project's `.claude/skills/` or `~/.claude/skills/`: author it under `plugins/<set>/skills/` in the kit, a sibling of the current repo, also from one of its worktrees (`"$(dirname "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")/homemade-claude-kit"`), and run `install.sh`. In the kit repo, load its `util-skill-authoring` skill before creating, renaming or restructuring a skill, or changing a doc-producing skill's output path, IDs or prerequisites.
 
 On every skill edit:
 
